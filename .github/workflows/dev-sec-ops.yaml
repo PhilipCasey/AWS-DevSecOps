@@ -32,7 +32,7 @@ jobs:
       - name: Run Hadolint (Docker Lint)
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: Dockerfile
+          dockerfile: docker/Dockerfile
     
       - name: Run GitLeaks (Secrets Scanner)
         uses: gitleaks/gitleaks-action@v2

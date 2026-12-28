@@ -1,14 +1,14 @@
-FROM alpine:3.18
+FROM alpine:3.25
 
 RUN apk add --no-cache \
-    firefox \
-    bash \
-    curl \
-    xvfb \
-    x11vnc \
-    shadow
+    firefox=161.0.1-r0 \
+    bash=5.3.9-r2 \
+    curl=8.24.0-r0 \
+    xvfb=21.1.26-r0 \
+    x11vnc=0.9.17-r1 \
+    shadow=4.20.5-r0 \
+    && useradd -l -m -u 1001 -s /bin/bash appuser
 
-RUN useradd -l -m -u 1001 -s /bin/bash appuser
 USER appuser
 WORKDIR /home/appuser
 

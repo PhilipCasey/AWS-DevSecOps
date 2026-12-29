@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GitHub OIDC IAM role for the AWS DevSecOps container pipeline
+
+Parameters:
+
+  GitHubOwner:
+    Type: String
+    Default: PhilipCasey
+
+  GitHubOwnerId:
+    Type: String
+    Default: '40709052'
+
+  GitHubRepository:
+    Type: String
+    Default: AWS-DevSecOps
+
+  GitHubRepositoryId:
+    Type: String
+    Default: '1515613927'
+
+  GitHubBranch:
+    Type: String
+    Default: main
+
+  EcrRepositoryName:
+    Type: String
+    Default: linux-firefox
+
+Resources:
+
+  GitHubDevSecOpsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: GitHubDevSecOpsRole
+
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepository}@${GitHubRepositoryId}:ref:refs/heads/${GitHubBranch}
+
+      Policies:
+        - PolicyName: ECRPushPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+
+              - Sid: ECRAuthentication
+                Effect: Allow
+                Action:
+                  - ecr:GetAuthorizationToken
+                Resource: '*'
+
+              - Sid: ECRImagePush
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                  - ecr:BatchGetImage
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${EcrRepositoryName}
+
+      Tags:
+        - Key: Project
+          Value: AWS-DevSecOps
+
+Outputs:
+
+  GitHubDevSecOpsRoleArn:
+    Description: IAM role ARN for the GitHub DevSecOps pipeline
+    Value: !GetAtt GitHubDevSecOpsRole.Arn

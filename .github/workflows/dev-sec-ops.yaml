@@ -19,6 +19,10 @@ concurrency:
   group: dev-sec-ops-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  ECR_REPOSITORY: linux-firefox
+  IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
 jobs:
   lint:
     name: Lint & Secure
@@ -52,12 +56,12 @@ jobs:
           persist-credentials: false
 
       - name: Build Docker Image
-        run: docker build -t linux-firefox:v1.0 -f docker/Dockerfile docker/
+        run: docker build -t "$ECR_REPOSITORY:$IMAGE_TAG" -f docker/Dockerfile docker/
 
       - name: Run Trivy (Vulnerability Scanner)
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: 'linux-firefox:v1.0'
+          image-ref: '${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}'
           format: 'table'
           exit-code: '0'
           severity: 'CRITICAL,HIGH'
@@ -82,6 +86,8 @@ jobs:
 
       - name: Tag & Push to ECR
         if: github.ref == 'refs/heads/main'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker tag linux-firefox:v1.0 ${{ steps.login-ecr.outputs.registry}}/linux-firefox:v1.0
-          docker push ${{ steps.login-ecr.outputs.registry}}/linux-firefox:v1.0
+          docker tag "$ECR_REPOSITORY:$IMAGE_TAG" "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"

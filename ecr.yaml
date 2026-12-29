@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: ECR Repository for DevSecOps Container Pipeline
+
+Resources:
+  FirefoxRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete 
+    Properties:
+      RepositoryName: linux-firefox
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      EncryptionConfiguration:
+        EncryptionType: AES256
+      
+      Tags:
+        - Key: Lab
+          Value: AWS-DevSecOps
+
+Outputs:
+  RepositoryUri:
+    Description: ECR Repository URI
+    Value: !GetAtt FirefoxRepository.RepositoryUri
+
+  RepositoryArn:
+    Description: ECR Repository Arn
+    Value: !GetAtt FirefoxRepository.Arn

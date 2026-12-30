@@ -9,7 +9,7 @@ Parameters:
 
   ImageDigest:
     Type: String
-    Default: 'sha256:37ce4100cc682934ffea17d3a04feec6097992b78af45ad4752181e7bee7c968'
+    Default: 'sha256:42c06e6d4fcd7039f96be382b5b3b354dfded6753c0d2f65211f44cd3c649c81'
 
   DesiredCount:
     Type: Number

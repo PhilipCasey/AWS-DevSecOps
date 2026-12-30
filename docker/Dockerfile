@@ -8,11 +8,15 @@ RUN apk add --no-cache \
     x11vnc=0.9.17-r1 \
     shadow=4.20.5-r0 \
     font-noto=2026.12.01-r0 \
+    xdpyinfo=1.4.0-r0 \
     && useradd -l -m -u 1001 -s /bin/bash appuser
 
+COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
+
 USER appuser
+
 WORKDIR /home/appuser
 
 EXPOSE 5900
 
-CMD [ "bash","-c", "Xvfb :0 -screen 0 1024x768x24 -ac & until [ -e /tmp/.X11-unix/X0 ]; do sleep 0.1; done; export DISPLAY=:0; x11vnc -display :0 -forever -nopw -shared -bg; exec firefox" ]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

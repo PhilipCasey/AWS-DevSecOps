@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private DevSecOps ECS Fargate environment
+
+Parameters:
+
+  EcrRepositoryName:
+    Type: String
+    Default: linux-firefox
+
+  ImageDigest:
+    Type: String
+    Default: 'sha256:37ce4100cc682934ffea17d3a04feec6097992b78af45ad4752181e7bee7c968'
+
+  DesiredCount:
+    Type: Number
+    Default: 1
+    MinValue: 0
+
+Resources:
+
+  ECSCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: dso-cluster
+
+      Configuration:
+        ExecuteCommandConfiguration:
+          Logging: DEFAULT
+
+  ContainerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !ImportValue dso-ecs-iam-LogGroupName
+      RetentionInDays: 7
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: dso-linux-firefox
+      RequiresCompatibilities:
+        - FARGATE
+      NetworkMode: awsvpc
+      Cpu: '1024'
+      Memory: '2048'
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ExecutionRoleArn: !ImportValue dso-ecs-iam-TaskExecutionRoleArn
+      TaskRoleArn: !ImportValue dso-ecs-iam-TaskRoleArn     
+      ContainerDefinitions:
+        - Name: linux-firefox
+          Image: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${EcrRepositoryName}@${ImageDigest}'
+          Essential: true
+          Secrets:  
+            - Name: VNC_PASSWORD
+              ValueFrom: !ImportValue dso-secrets-VncPasswordArn
+          ReadonlyRootFilesystem: false
+          LinuxParameters:
+            InitProcessEnabled: true
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref ContainerLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  ECSService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: linux-firefox
+      Cluster: !Ref ECSCluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      PlatformVersion: '1.4.0'
+      DesiredCount: !Ref DesiredCount
+      EnableExecuteCommand: true
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets:
+            - !ImportValue dso-network-PrivateSubnetId
+          SecurityGroups:
+            - !ImportValue dso-network-TaskSecurityGroupId
+
+
+Outputs:
+
+  ClusterName:
+    Value: !Ref ECSCluster
+
+  ServiceArn:
+    Value: !Ref ECSService
+
+  TaskDefinitionArn:
+    Value: !Ref TaskDefinition
+
+  LogGroupName:
+    Value: !Ref ContainerLogGroup

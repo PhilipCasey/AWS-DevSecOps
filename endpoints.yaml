@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private VPC endpoints for DevSecOps ECS Fargate
+
+Resources:
+
+  EcrApiEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ecr.api'
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !ImportValue dso-network-PrivateSubnetId
+      SecurityGroupIds:
+        - !ImportValue dso-network-EndpointSecurityGroupId
+
+  EcrDkrEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ecr.dkr'
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !ImportValue dso-network-PrivateSubnetId
+      SecurityGroupIds:
+        - !ImportValue dso-network-EndpointSecurityGroupId
+
+  S3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      RouteTableIds:
+        - !ImportValue dso-network-PrivateRouteTableId
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowECRImageLayerDownloads
+            Effect: Allow
+            Principal: '*'
+            Action:
+              - s3:GetObject
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::prod-${AWS::Region}-starport-layer-bucket/*'
+
+  SsmMessagesEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ssmmessages'
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !ImportValue dso-network-PrivateSubnetId
+      SecurityGroupIds:
+        - !ImportValue dso-network-EndpointSecurityGroupId
+
+  CloudWatchLogsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.logs'
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !ImportValue dso-network-PrivateSubnetId
+      SecurityGroupIds:
+        - !ImportValue dso-network-EndpointSecurityGroupId
+
+  SecretsManagerEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !ImportValue dso-network-VpcId
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.secretsmanager'
+      PrivateDnsEnabled: true
+
+      SubnetIds:
+        - !ImportValue dso-network-PrivateSubnetId
+
+      SecurityGroupIds:
+        - !ImportValue dso-network-EndpointSecurityGroupId
+
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action:
+              - secretsmanager:GetSecretValue
+            Resource: !ImportValue dso-secrets-VncPasswordArn
+
+
+Outputs:
+
+  EcrApiEndpointId:
+    Value: !Ref EcrApiEndpoint
+
+  EcrDkrEndpointId:
+    Value: !Ref EcrDkrEndpoint
+
+  S3GatewayEndpointId:
+    Value: !Ref S3GatewayEndpoint
+
+  SsmMessagesEndpointId:
+    Value: !Ref SsmMessagesEndpoint
+
+  CloudWatchLogsEndpointId:
+    Value: !Ref CloudWatchLogsEndpoint
+  
+  SecretsManagerEndpointId:
+    Value: !Ref SecretsManagerEndpoint
